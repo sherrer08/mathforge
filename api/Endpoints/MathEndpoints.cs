@@ -12,6 +12,21 @@ public static class MathEndpoints
         math.MapPost("/differentiate", (DifferentiateRequest req, ComputeClient compute, CancellationToken ct) =>
             Forward(compute, "/differentiate", req, ct));
 
+        math.MapPost("/integrate", (IntegrateRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward(compute, "/integrate", req, ct));
+
+        math.MapPost("/limit", (LimitRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward(compute, "/limit", req, ct));
+
+        math.MapPost("/solve", (SolveRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward(compute, "/solve", req, ct));
+
+        math.MapPost("/simplify", (SimplifyRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward(compute, "/simplify", req, ct));
+
+        math.MapPost("/matrix", (MatrixRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward(compute, "/matrix", req, ct));
+
         return app;
     }
 
