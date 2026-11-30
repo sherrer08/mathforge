@@ -1,4 +1,5 @@
 using MathForge.Api.Clients;
+using MathForge.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,5 +34,7 @@ app.MapGet("/health/compute", async (ComputeClient compute, ILogger<Program> log
         return Results.Problem(title: "Compute service unavailable", statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 });
+
+app.MapMathEndpoints();
 
 app.Run();
