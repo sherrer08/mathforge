@@ -1,5 +1,6 @@
 using MathForge.Api.Clients;
 using MathForge.Api.Endpoints;
+using MathForge.Api.Setup;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,9 +18,13 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.Wi
 
 builder.Services.AddValidation();
 
+builder.Services.AddMathRateLimiting(builder.Configuration);
+
 var app = builder.Build();
 
 app.UseCors();
+
+app.UseRateLimiter();
 
 app.MapGet("/health", () => new { status = "ok", service = "api" });
 
