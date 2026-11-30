@@ -15,6 +15,8 @@ var clientOrigin = builder.Configuration["Cors:AllowedOrigin"] ?? throw new Inva
 
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.WithOrigins(clientOrigin).AllowAnyHeader().AllowAnyMethod()));
 
+builder.Services.AddValidation();
+
 var app = builder.Build();
 
 app.UseCors();
