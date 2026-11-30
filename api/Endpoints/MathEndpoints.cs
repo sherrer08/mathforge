@@ -1,5 +1,6 @@
 using MathForge.Api.Clients;
 using MathForge.Api.Contracts;
+using MathForge.Api.Setup;
 
 namespace MathForge.Api.Endpoints;
 
@@ -7,7 +8,7 @@ public static class MathEndpoints
 {
     public static IEndpointRouteBuilder MapMathEndpoints(this IEndpointRouteBuilder app)
     {
-        var math = app.MapGroup("/api/math");
+        var math = app.MapGroup("/api/math").RequireRateLimiting(RateLimitingSetup.MathPolicy);
 
         math.MapPost("/differentiate", (DifferentiateRequest req, ComputeClient compute, CancellationToken ct) =>
             Forward(compute, "/differentiate", req, ct));
