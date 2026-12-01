@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace MathForge.Api.Setup;
 
@@ -6,35 +7,42 @@ public static class RateLimitingSetup
 {
     public const string MathPolicy = "math";
 
-    public static IServiceCollection AddMathRateLimiting(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddMathRateLimiting(this IServiceCollection services)
     {
-        var perMinute = config.GetValue("RateLimiting:PerMinute", 20);
-        var maxConcurrent = config.GetValue("RateLimiting:MaxConcurrent", 4);
-        var queueLimit = config.GetValue("RateLimiting:QueueLimit", 8);
+        services.AddOptions<RateLimitSettings>().BindConfiguration("RateLimiting");
 
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                context.Request.Path.StartsWithSegments("/api/math")
-                    ? RateLimitPartition.GetConcurrencyLimiter("compute", _ => new ConcurrencyLimiterOptions
-                    {
-                        PermitLimit = maxConcurrent,
-                        QueueLimit = queueLimit,
-                        QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                    })
-                    : RateLimitPartition.GetNoLimiter("unlimited"));
+            {
+                if (!context.Request.Path.StartsWithSegments("/api/math"))
+                {
+                    return RateLimitPartition.GetNoLimiter("unlimited");
+                }
+
+                var settings = SettingsFor(context);
+                return RateLimitPartition.GetConcurrencyLimiter("compute", _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = settings.MaxConcurrent,
+                    QueueLimit = settings.QueueLimit,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                });
+            });
 
             options.AddPolicy(MathPolicy, context =>
-                RateLimitPartition.GetFixedWindowLimiter(
+            {
+                var settings = SettingsFor(context);
+                return RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = perMinute,
+                        PermitLimit = settings.PerMinute,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
-                    }));
+                    });
+            });
             
             options.OnRejected = async (context, ct) =>
             {
@@ -57,4 +65,7 @@ public static class RateLimitingSetup
 
         return services;
     }
+
+    private static RateLimitSettings SettingsFor(HttpContext context) =>
+        context.RequestServices.GetRequiredService<IOptions<RateLimitSettings>>().Value;
 }
