@@ -20,6 +20,8 @@ builder.Services.AddValidation();
 
 builder.Services.AddMathRateLimiting(builder.Configuration);
 
+builder.Services.AddMemoryCache(options => options.SizeLimit = builder.Configuration.GetValue("Caching:MaxEntries", 1000));
+
 var app = builder.Build();
 
 app.UseCors();
