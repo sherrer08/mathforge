@@ -1,20 +1,46 @@
 using System.Text.Json;
+using System.Security.Cryptography;
+using Microsoft.Extensions.Caching.Memory;
 using MathForge.Api.Contracts;
+using Microsoft.AspNetCore.Mvc.TagHelpers.Cache;
 
 namespace MathForge.Api.Clients;
 
 public record ComputeHealth(string Status, string Service, string Sympy);
 
-public class ComputeClient(HttpClient http, ILogger<ComputeClient> logger)
+public class ComputeClient(HttpClient http, IMemoryCache cache, ILogger<ComputeClient> logger)
 {
     private static readonly JsonSerializerOptions ComputeJson = new(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
     };
 
+    private static readonly MemoryCacheEntryOptions CacheEntry = new()
+    {
+        AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1),
+        Size = 1,
+    };
+
     public Task<ComputeHealth?> GetHealthAsync(CancellationToken ct = default) => http.GetFromJsonAsync<ComputeHealth>("/health", ct);
 
     public async Task<ComputeResult> PostAsync<TRequest>(string path, TRequest request, CancellationToken ct)
+    {
+        var key = CacheKey(path, request);
+        if (cache.TryGetValue(key, out MathResult? cached) && cached is not null)
+        {
+            return ComputeResult.Ok(cached);
+        }
+
+        var result = await SendAsync(path, request, ct);
+        if (result.IsSuccess)
+        {
+            cache.Set(key, result.Value, CacheEntry);
+        }
+
+        return result;
+    }
+
+    private async Task<ComputeResult> SendAsync<TRequest>(string path, TRequest request, CancellationToken ct)
     {
         try
         {
@@ -42,6 +68,12 @@ public class ComputeClient(HttpClient http, ILogger<ComputeClient> logger)
             logger.LogWarning(ex, "Compute service unavailable for {Path}", path);
             return ComputeResult.Fail(503, "The compute service is unavailable.");
         }
+    }
+
+    private static string CacheKey<TRequest>(string path, TRequest request)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(request, ComputeJson);
+        return $"compute:{path}:{Convert.ToHexString(SHA256.HashData(json))}";
     }
 
     private static async Task<string> ReadDetailAsync(HttpResponseMessage response, CancellationToken ct)
