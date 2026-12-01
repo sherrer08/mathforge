@@ -1,0 +1,22 @@
+@inject IJSRuntime JS
+
+<span @ref="element" class="latex"></span>
+
+@code {
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter] public bool Display { get; set; }
+
+    private ElementReference element;
+    private string? rendered;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Value == rendered)
+        {
+            return;
+        }
+
+        rendered = Value;
+        await JS.InvokeVoidAsync("mathforge.renderLatex", element, Value, Display);
+    }
+}

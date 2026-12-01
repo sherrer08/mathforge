@@ -1,0 +1,84 @@
+@page "/derivative"
+@using System.Formats.Asn1
+@using System.Xml
+@inject MathApi Api
+
+<PageTitle>Derivatives · MathForge</PageTitle>
+
+<h1>Derivatives</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
+    <label>
+        f(@form.Variable) =
+        <InputText @bind-Value="form.Expression" placeholder="x^2 sin(x)" />
+    </label>
+    <label>
+        Variable
+        <InputText @bind-Value="form.Variable" maxlength="1" />
+    </label>
+    <label>
+        Order
+        <InputNumber @bind-Value="form.Order" min="1" max="10" />
+    </label>
+    <button type="submit" disabled="@busy">@(busy ? "Solving..." : "Differentiate")</button>
+</EditForm>
+
+@if (errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <ul>
+            @foreach (var error in errors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+
+@if (answer is not null)
+{
+    <div class="result">
+        <Latex Value="@answer" Display="true" />
+    </div>
+}
+
+@code {
+    private readonly DerivativeForm form = new();
+    private IReadOnlyList<string> errors = [];
+    private string? answer;
+    private bool busy;
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var response = await Api.SolveAsync("differentiate", new { form.Expression, form.Variable, form.Order });
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            answer = Notation(response.Value!);
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private string Notation(MathResult result)
+    {
+        var d = form.Order == 1
+            ? $@"\frac{{d}}{{d{form.Variable}}}"
+            : $@"\frac{{d^{{{form.Order}}}}}{{d{form.Variable}^{{{form.Order}}}}}";
+        return $@"{d}\left({result.InputLatex}\right) = {result.ResultLatex}";
+    }
+
+    private sealed class DerivativeForm
+    {
+        public string Expression { get; set; } = "";
+        public string Variable { get; set; } = "x";
+        public int Order { get; set; } = 1;
+    }
+}
