@@ -18,7 +18,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy.Wi
 
 builder.Services.AddValidation();
 
-builder.Services.AddMathRateLimiting(builder.Configuration);
+builder.Services.AddMathRateLimiting();
 
 builder.Services.AddMemoryCache(options => options.SizeLimit = builder.Configuration.GetValue("Caching:MaxEntries", 1000));
 
@@ -47,3 +47,5 @@ app.MapGet("/health/compute", async (ComputeClient compute, ILogger<Program> log
 app.MapMathEndpoints();
 
 app.Run();
+
+public partial class Program;
