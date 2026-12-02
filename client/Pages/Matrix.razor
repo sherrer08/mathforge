@@ -1,0 +1,153 @@
+@page "/matrix"
+@inject MathApi Api
+
+<PageTitle>Matrices · MathForge</PageTitle>
+
+<h1>Matrices</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync">
+    <div class="math-form">
+        <label>
+            Rows
+            <select @bind="form.Rows">
+                @foreach (var n in Sizes)
+                {
+                    <option value="@n">@n</option>
+                }
+            </select>
+        </label>
+        <label>
+            Columns
+            <select @bind="form.Cols">
+                @foreach (var n in Sizes)
+                {
+                    <option value="@n">@n</option>
+                }
+            </select>
+        </label>
+        <label>
+            Operation
+            <InputSelect @bind-Value="form.Operation">
+                <option value="determinant">Determinant</option>
+                <option value="inverse">Inverse</option>
+                <option value="rref">Row-reduce (RREF)</option>
+                <option value="eigenvalues">Eigenvalues</option>
+                <option value="transpose">Transpose</option>
+            </InputSelect>
+        </label>
+    </div>
+
+    <table class="matrix-grid">
+        @for (var r = 0; r < form.Rows; r++)
+        {
+            var row = r;
+            <tr>
+                @for (var c = 0; c < form.Cols; c++)
+                {
+                    var col = c;
+                    <td>
+                        <input @bind="cells[row][col]" aria-label="@($"Row {row + 1}, column {col + 1}")" />
+                    </td>
+                }
+            </tr>
+        }
+    </table>
+
+    @if (!ShapeOk)
+    {
+        <p class="text-warning">This operation needs a square matrix. Make the rows and columns equal.</p>
+    }
+
+    <div class="matrix-actions">
+        <button type="button" @onclick="Clear">Clear</button>
+        <button type="button" @onclick="Identity" disabled="@(form.Rows != form.Cols)">Identity</button>
+        <button type="submit" disabled="@(busy || !ShapeOk)">@(busy ? "Solving..." : "Compute")</button>
+    </div>
+</EditForm>
+
+<p class="text-muted">Entries can be numbers, fractions like <code>1/2</code>, or symbols like <code>x</code> or <code>pi</code>. Empty cells count as 0.</p>
+
+<ErrorList Errors="errors" />
+
+@if (answer is not null)
+{
+   <div class="result">
+    <Latex Value="@answer" Display="true" />
+   </div> 
+}
+
+@code {
+    private const int Max = 5;
+    private static readonly int[] Sizes = [1, 2, 3, 4, 5];
+    private static readonly HashSet<string> SquareOnly = ["determinant", "inverse", "eigenvalues"];
+
+    private readonly string[][] cells = Enumerable.Range(0, Max)
+        .Select(_ => Enumerable.Repeat("0", Max).ToArray())
+        .ToArray();
+
+    private readonly MatrixForm form = new();
+    private IReadOnlyList<string> errors =[];
+    private string? answer;
+    private bool busy;
+
+    private bool ShapeOk => !SquareOnly.Contains(form.Operation) || form.Rows == form.Cols;
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var operation = form.Operation;
+        var matrix = cells
+            .Take(form.Rows)
+            .Select(row => row.Take(form.Cols).Select(Entry).ToList())
+            .ToList();
+
+        var response = await Api.SolveAsync("matrix", new { Matrix = matrix, Operation = operation});
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            var result = response.Value!;
+            answer = operation == "eigenvalues"
+                ? $@"{result.InputLatex} \;\Rightarrow\; {result.ResultLatex}"
+                : $"{result.InputLatex} = {result.ResultLatex}";
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private static string Entry(string value) => string.IsNullOrWhiteSpace(value) ? "0" : value.Trim();
+
+    private void Clear()
+    {
+        foreach (var row in cells)
+        {
+            Array.Fill(row, "0");
+        }
+
+        answer = null;
+        errors = [];
+    }
+
+    private void Identity()
+    {
+        for (var r = 0; r < Max; r++)
+        {
+            for (var c = 0; c < Max; c++)
+            {
+                cells[r][c] = r == c ? "1" : "0";
+            }
+        }
+    }
+
+    private sealed class MatrixForm
+    {
+        public int Rows { get; set; } = 2;
+        public int Cols { get; set; } = 2;
+        public string Operation { get; set; } = "determinant";
+    }
+}
