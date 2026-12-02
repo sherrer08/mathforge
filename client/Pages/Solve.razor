@@ -1,0 +1,62 @@
+@page "/solve"
+@inject MathApi Api
+
+<PageTitle>Equations · MathForge</PageTitle>
+
+<h1>Equations</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
+    <label>
+        Equation
+        <InputText @bind-Value="form.Expression" placeholder="x^2 = 4" />
+    </label>
+    <label>
+        Solve for
+        <InputText @bind-Value="form.Variable" maxlength="1" />
+    </label>
+    <button type="submit" disabled="@busy">@(busy ? "Solving..." : "Solve")</button>
+</EditForm>
+
+<p class="text-muted">Withput an <code>=</code>, the expression is set equal to 0. Solutions are all real numbers.</p>
+
+<ErrorList Errors="errors" />
+
+@if (answer is not null)
+{
+    <div class="result">
+        <Latex Value="@answer" Display="true" />
+    </div>
+}
+
+@code {
+    private readonly SolveForm form = new();
+    private IReadOnlyList<string> errors = [];
+    private string? answer;
+    private bool busy;
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var variable = form.Variable;
+        var response = await Api.SolveAsync("solve", new { form.Expression, Variable = variable });
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            answer = $@"{response.Value!.InputLatex} \quad\Rightarrow\quad {variable} \in {response.Value.ResultLatex}";
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private sealed class SolveForm
+    {
+        public string Expression { get; set; } = "";
+        public string Variable { get; set; } = "x";
+    }
+}

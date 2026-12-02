@@ -5,4 +5,7 @@
   <Folder Name="/api/">
     <Project Path="api/MathForge.Api.csproj" />
   </Folder>
+  <Folder Name="/client/">
+    <Project Path="client/MathForge.Client.csproj" />
+  </Folder>
 </Solution>

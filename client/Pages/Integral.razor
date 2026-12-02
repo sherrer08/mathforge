@@ -1,0 +1,79 @@
+@page "/integral"
+@inject MathApi Api
+
+<PageTitle>Integrals · MathForge</PageTitle>
+
+<h1>Integrals</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
+    <label>
+        f(@form.Variable) =
+        <InputText @bind-Value="form.Expression" placeholder="e^(-x^2)" />
+    </label>
+    <label>
+        Variable
+        <InputText @bind-Value="form.Variable" maxlength="1" />
+    </label>
+    <label>
+        Lower bound
+        <InputText @bind-Value="form.Lower" placeholder="optional, e.g. 0" />
+    </label>
+    <label>
+        Upper bound
+        <InputText @bind-Value="form.Upper" placeholder="optional, e.g. oo" />
+    </label>
+    <button type="submit" disabled="@busy">@(busy ? "Solving..." : "Integrate")</button>
+</EditForm>
+
+<p class="text-muted">Leave both bounds empty for an antiderivative. Use <code>oo</code> for ∞.</p>
+
+<ErrorList Errors="errors" />
+
+@if (answer is not null)
+{
+    <div class="result">
+        <Latex Value="@answer" Display="true" />
+    </div>
+}
+
+@code {
+    private readonly IntegralForm form = new();
+    private IReadOnlyList<string> errors = [];
+    private string? answer;
+    private bool busy;
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var response = await Api.SolveAsync("integrate", new
+        {
+            form.Expression,
+            form.Variable,
+            Lower = Blank(form.Lower),
+            Upper = Blank(form.Upper),
+        });
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            answer = $"{response.Value!.InputLatex} = {response.Value.ResultLatex}";
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed class IntegralForm
+    {
+        public string Expression { get; set; } = "";
+        public string Variable { get; set; } = "x";
+        public string Lower { get; set; } = "";
+        public string Upper { get; set; } = "";
+    }
+}

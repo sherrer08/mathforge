@@ -1,0 +1,81 @@
+@page "/limit"
+@inject MathApi Api
+
+<PageTitle>Limits · MathForge</PageTitle>
+
+<h1>Limits</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
+    <label>
+        f(@form.Variable) =
+        <InputText @bind-Value="form.Expression" placeholder="sin(x)/x" />
+    </label>
+    <label>
+        Variable
+        <InputText @bind-Value="form.Variable" maxlength="1" />
+    </label>
+    <label>
+        Approaches
+        <InputText @bind-Value="form.Point" placeholder="0, pi or oo" />
+    </label>
+    <label>
+        Direction
+        <InputSelect @bind-Value="form.Direction">
+            <option value="+-">Both sides</option>
+            <option value="+">From the right (x → a⁺)</option>
+            <option value="-">Form the left (x → a⁻)</option>
+        </InputSelect>
+    </label>
+    <button type="submit" disabled="@busy">@(busy ? "Solving..." : "Find limit")</button>
+</EditForm>
+
+<p class="text-muted">Use <code>oo</code> for ∞ and <code>-oo</code> for -∞.</p>
+
+<ErrorList Errors="errors" />
+
+@if (answer is not null)
+{
+    <div class="result">
+        <Latex Value="@answer" Display="true" />
+    </div>
+}
+
+@code {
+    private readonly LimitForm form = new();
+    private IReadOnlyList<string> errors = [];
+    private string? answer;
+    private bool busy;
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var response = await Api.SolveAsync("limit", new
+        {
+            form.Expression,
+            form.Variable,
+            Point = form.Point.Trim(),
+            form.Direction,
+        });
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            answer = $"{response.Value!.InputLatex} = {response.Value.ResultLatex}";
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private sealed class LimitForm
+    {
+        public string Expression { get; set; } = "";
+        public string Variable { get; set; } = "x";
+        public string Point { get; set; } = "";
+        public string Direction { get; set; } = "+-";
+    }
+}
