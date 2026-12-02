@@ -1,0 +1,75 @@
+@page "/simplify"
+@inject MathApi Api
+
+<PageTitle>Simplify · MathForge</PageTitle>
+
+<h1>Simplify</h1>
+
+<EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
+    <label>
+        Expression
+        <InputText @bind-Value="form.Expression" placeholder="(x^2 - 1)/(x - 1)" />
+    </label>
+    <label>
+        Operation
+        <InputSelect @bind-Value="form.Operation">
+            <option value="simplify">Simplify</option>
+            <option value="expand">Expand</option>
+            <option value="factor">Factor</option>
+        </InputSelect>
+    </label>
+    <button type="submit" disabled="@busy">@(busy ? "Working..." : ButtonText)</button>
+</EditForm>
+
+<ErrorList Errors="errors" />
+
+@if (answer is not null)
+{
+    <div class="result">
+        <Latex Value="@answer" Display="true" />
+    </div>
+}
+
+@code {
+    private readonly SimplifyForm form = new();
+    private IReadOnlyList<string> errors = [];
+    private string? answer;
+    private bool busy;
+
+    private string ButtonText => form.Operation switch
+    {
+        "expand" => "Expand",
+        "factor" => "Factor",
+        _ => "Simplify",
+    };
+
+    private async Task SolveAsync()
+    {
+        busy = true;
+        errors = [];
+        answer = null;
+
+        var response = await Api.SolveAsync("simplify", new
+        {
+            form.Expression,
+            form.Operation,
+        });
+
+        busy = false;
+        if (response.IsSuccess)
+        {
+            answer = $"{response.Value!.InputLatex} = {response.Value.ResultLatex}";
+        }
+        else
+        {
+            errors = response.Errors;
+        }
+    }
+
+    private sealed class SimplifyForm
+    {
+        public string Expression { get; set; } = "";
+        public string Operation { get; set; } = "simplify";
+
+    }
+}
