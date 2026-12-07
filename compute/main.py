@@ -1,10 +1,10 @@
 import sympy
 from fastapi import FastAPI, HTTPException
 
-from models import DifferentiateRequest, IntegrateRequest, LimitRequest, SolveRequest, SimplifyRequest, MathResult, MatrixRequest
+from models import DifferentiateRequest, IntegrateRequest, LimitRequest, SolveRequest, SimplifyRequest, MathResult, MatrixRequest, PreviewRequest
 from safe_parser import UnsafeExpressionError
 from sandbox import ComputationFailed, ComputationTimeout, run_limited
-from tasks import MathError, differentiate_task, integrate_task, limit_task, solve_task, simplify_task, matrix_task
+from tasks import MathError, differentiate_task, integrate_task, limit_task, solve_task, simplify_task, matrix_task, preview_task
 
 app = FastAPI(title="MathForge Compute")
 
@@ -47,3 +47,7 @@ def simplify(req: SimplifyRequest):
 @app.post("/matrix", response_model=MathResult)
 def matrix(req: MatrixRequest):
     return run_task(matrix_task, req.matrix, req.operation)
+
+@app.post("/preview", response_model=MathResult)
+def preview(req: PreviewRequest):
+    return run_task(preview_task, req.expression)

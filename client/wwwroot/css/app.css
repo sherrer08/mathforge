@@ -118,7 +118,7 @@ code {
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
-    align-items: flex-end;
+    align-items: flex-start;
     margin-bottom: 1.5rem;
 }
 
@@ -126,6 +126,10 @@ code {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+}
+
+.math-form button[type="submit"] {
+    margin-top: 1.5rem;
 }
 
 .result {
@@ -155,4 +159,10 @@ code {
     display: flex;
     gap: 0.5rem;
     margin-bottom: 1.5rem;
+}
+
+.preview {
+    display: block;
+    min-height: 2rem;
+    font-size: 1.1rem;
 }

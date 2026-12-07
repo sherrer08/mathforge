@@ -8,7 +8,7 @@
 <EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
     <label>
         Equation
-        <InputText @bind-Value="form.Expression" placeholder="x^2 = 4" />
+        <ExpressionInput @bind-Value="form.Expression" Placeholder="x^2 = 4" />
     </label>
     <label>
         Solve for
@@ -17,7 +17,7 @@
     <button type="submit" disabled="@busy">@(busy ? "Solving..." : "Solve")</button>
 </EditForm>
 
-<p class="text-muted">Withput an <code>=</code>, the expression is set equal to 0. Solutions are all real numbers.</p>
+<p class="text-muted">Without an <code>=</code>, the expression is set equal to 0. Solutions are all real numbers.</p>
 
 <ErrorList Errors="errors" />
 

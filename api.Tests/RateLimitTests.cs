@@ -51,4 +51,22 @@ public class RateLimitTests
         release.SetResult();
         Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
     }
+
+    [Fact]
+    public async Task Previews_have_their_own_limit_separate_from_solving()
+    {
+        var compute = FakeCompute.Returns(HttpStatusCode.OK, Responses.Success);
+        using var app = new TestApp(compute, new() { ["RateLimiting:PerMinute"] = "1" });
+
+        var solve = await app.PostAsync("differentiate", new { expression = "x" });
+        var previews = new List<HttpResponseMessage>();
+        for (var i = 0; i < 3; i++)
+        {
+            previews.Add(await app.PostAsync("preview", new { expression = $"x^{i}" }));
+        }
+
+        Assert.Equal(HttpStatusCode.OK, solve.StatusCode);
+        Assert.All(previews, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        Assert.Contains(compute.Requests, r => r.Path == "/preview");
+    }
 }

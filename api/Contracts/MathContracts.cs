@@ -78,4 +78,6 @@ public record MatrixRequest(
     }
 }
 
+public record PreviewRequest([Required, StringLength(Limits.Expression)] string Expression);
+
 public record MathResult(string InputLatex, string Result, string ResultLatex);

@@ -8,7 +8,7 @@
 <EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
     <label>
         Expression
-        <InputText @bind-Value="form.Expression" placeholder="(x^2 - 1)/(x - 1)" />
+        <ExpressionInput @bind-Value="form.Expression" Placeholder="(x^2 - 1)/(x - 1)" />
     </label>
     <label>
         Operation

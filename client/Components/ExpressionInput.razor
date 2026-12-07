@@ -1,0 +1,67 @@
+@inject MathApi Api
+@implements IDisposable
+
+<input value="@Value" @oninput="OnInputAsync" placeholder="@Placeholder" />
+<span class="preview" aria-live="polite">
+    @if (latex is not null)
+    {
+        <Latex Value="@latex" />
+    }
+    else if (message is not null)
+    {
+        <span class="text-muted">@message</span>
+    }
+</span>
+
+@code {
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+
+    private const int DelayMs = 400;
+    private CancellationTokenSource? pending;
+    private string? latex;
+    private string? message;
+
+    private async Task OnInputAsync(ChangeEventArgs e)
+    {
+        var text = e.Value?.ToString() ?? "";
+        await ValueChanged.InvokeAsync(text);
+
+        pending?.Cancel();
+        pending?.Dispose();
+        pending = new CancellationTokenSource();
+        var token = pending.Token;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            latex = null;
+            message = null;
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(DelayMs, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;   
+        }
+
+        var response = await Api.SolveAsync("preview", new { Expression = text });
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
+        latex = response.IsSuccess ? response.Value!.InputLatex : null;
+        message = response.IsSuccess ? null : response.Errors.FirstOrDefault();
+    }
+
+    public void Dispose()
+    {
+        pending?.Cancel();
+        pending?.Dispose();
+    }
+}
