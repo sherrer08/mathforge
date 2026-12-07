@@ -78,6 +78,24 @@ public record MatrixRequest(
     }
 }
 
+public record GraphRequest(
+    [Required, StringLength(Limits.Expression)] string Expression,
+    [RegularExpression(Limits.Variable, ErrorMessage = Limits.VariableMessage)] string Variable = "x",
+    [Range(-1e6, 1e6)] double XMin = -10,
+    [Range(-1e6, 1e6)] double XMax = 10,
+    [Range(2, 1000)] int Points = 400) : IValidatableObject
+{
+    public IEnumerable<ValidationResult> Validate(ValidationContext context)
+    {
+        if (XMin >= XMax)
+        {
+            yield return new ValidationResult("XMin must be less than XMax.", [nameof(XMin), nameof(XMax)]);
+        }
+    }
+}
+
+public record GraphResult(string InputLatex, List<double> X, List<double?> Y);
+
 public record PreviewRequest([Required, StringLength(Limits.Expression)] string Expression);
 
 public record MathResult(string InputLatex, string Result, string ResultLatex);

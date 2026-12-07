@@ -13,6 +13,7 @@ public class ValidationTests
     [InlineData("simplify", """{"expression": "x", "operation": "differentiate"}""", "Operation must be")]
     [InlineData("matrix", """{"matrix": [["1","2"],["3"]], "operation": "transpose"}""", "same number of entries")]
     [InlineData("matrix", """{"matrix": [["1","2","3"],["4","5","6"]], "operation": "determinant"}""", "requires a square matrix")]
+    [InlineData("graph", """{"expression": "x", "xMin": 5, "xMax": 5}""", "less than XMax")]
     public async Task Invalid_requests_are_rejected_before_reaching_compute(string endpoint, string json, string message)
     {
         var compute = FakeCompute.Returns(HttpStatusCode.OK, Responses.Success);

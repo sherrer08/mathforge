@@ -50,6 +50,22 @@ class MatrixRequest(BaseModel):
 class PreviewRequest(BaseModel):
     expression: str = Field(min_length=1, max_length=200, examples=["x^2 sin(x)"])
 
+class GraphRequest(ExpressionRequest):
+    x_min: float = Field(default=-10, ge=-1e6, le=1e6)
+    x_max: float = Field(default=10, ge=-1e6, le=1e6)
+    points: int = Field(default=400, ge=2, le=1000)
+
+    @model_validator(mode="after")
+    def range_is_increasing(self):
+        if self.x_min >= self.x_max:
+            raise ValueError("x_min must be less than x_max.")
+        return self
+
+class GraphResult(BaseModel):
+    input_latex: str
+    x: list[float]
+    y: list[float | None]
+
 class MathResult(BaseModel):
     input_latex: str
     result: str

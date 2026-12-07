@@ -1,10 +1,10 @@
 import sympy
 from fastapi import FastAPI, HTTPException
 
-from models import DifferentiateRequest, IntegrateRequest, LimitRequest, SolveRequest, SimplifyRequest, MathResult, MatrixRequest, PreviewRequest
+from models import DifferentiateRequest, IntegrateRequest, LimitRequest, SolveRequest, SimplifyRequest, MathResult, MatrixRequest, PreviewRequest, GraphResult, GraphRequest
 from safe_parser import UnsafeExpressionError
 from sandbox import ComputationFailed, ComputationTimeout, run_limited
-from tasks import MathError, differentiate_task, integrate_task, limit_task, solve_task, simplify_task, matrix_task, preview_task
+from tasks import MathError, differentiate_task, integrate_task, limit_task, solve_task, simplify_task, matrix_task, preview_task, graph_task
 
 app = FastAPI(title="MathForge Compute")
 
@@ -51,3 +51,7 @@ def matrix(req: MatrixRequest):
 @app.post("/preview", response_model=MathResult)
 def preview(req: PreviewRequest):
     return run_task(preview_task, req.expression)
+
+@app.post("/graph", response_model=GraphResult)
+def graph(req: GraphRequest):
+    return run_task(graph_task, req.expression, req.variable, req.x_min, req.x_max, req.points)

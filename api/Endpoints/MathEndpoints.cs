@@ -28,6 +28,9 @@ public static class MathEndpoints
         math.MapPost("/matrix", (MatrixRequest req, ComputeClient compute, CancellationToken ct) =>
             Forward(compute, "/matrix", req, ct));
 
+        math.MapPost("/graph", (GraphRequest req, ComputeClient compute, CancellationToken ct) =>
+            Forward<GraphRequest, GraphResult>(compute, "/graph", req, ct));
+
         app.MapPost("/api/math/preview", (PreviewRequest req, ComputeClient compute, CancellationToken ct) =>
                 Forward(compute, "/preview", req, ct))
             .RequireRateLimiting(RateLimitingSetup.PreviewPolicy);
@@ -35,9 +38,14 @@ public static class MathEndpoints
         return app;
     }
 
-    private static async Task<IResult> Forward<TRequest>(ComputeClient compute, string path, TRequest request, CancellationToken ct)
+    private static Task<IResult> Forward<TRequest>(
+        ComputeClient compute, string path, TRequest request, CancellationToken ct) =>
+        Forward<TRequest, MathResult>(compute, path, request, ct);
+
+    private static async Task<IResult> Forward<TRequest, TResponse>(
+        ComputeClient compute, string path, TRequest request, CancellationToken ct) where TResponse : class
     {
-        var result = await compute.PostAsync(path, request, ct);
+        var result = await compute.PostAsync<TRequest, TResponse>(path, request, ct);
         return result.IsSuccess
             ? Results.Ok(result.Value)
             : Results.Problem(detail: result.Error, statusCode: result.StatusCode);

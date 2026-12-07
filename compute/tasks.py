@@ -1,4 +1,4 @@
-import sympy
+import sympy, math
 from sympy import AccumBounds, Integral, Symbol, Limit, diff, integrate, limit, latex
 
 from safe_parser import UnsafeExpressionError, safe_parse
@@ -167,3 +167,36 @@ def preview_task(expression: str) -> dict:
         "result": " = ".join(str(part) for part in parts),
         "result_latex": tex,
     }
+
+def graph_task(expression: str, variable: str, x_min: float, x_max: float, points: int) -> dict:
+    expr = safe_parse(expression)
+    var = Symbol(variable)
+
+    others = expr.free_symbols - {var}
+    if others:
+        names = ", ".join(sorted(str(s) for s in others))
+        raise MathError(f"A graph can only use the variable {variable}; also found: {names}.")
+
+    f = sympy.lambdify(var, expr, modules="math")
+    step = (x_max - x_min) / (points - 1)
+    xs, ys = [], []
+    for i in range(points):
+        x = x_min + i * step
+        xs.append(x)
+        ys.append(_evaluate(f,x))
+
+    return {"input_latex": latex(expr), "x": xs, "y": ys}
+
+def _evaluate(f, x: float) -> float | None:
+    try:
+        y = f(x)
+    except (ValueError, ZeroDivisionError, OverflowError, TypeError):
+        return None
+    if isinstance(y, complex):
+        return None
+    try: 
+        y = float(y)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return y if math.isfinite(y) else None
+    

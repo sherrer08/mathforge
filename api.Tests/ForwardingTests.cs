@@ -71,4 +71,23 @@ public class ForwardingTests
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Graph_results_keep_null_for_undefined_points()
+    {
+        var graph = """{"input_latex": "\\frac{1}{x}", "x": [-1, 0, 1], "y": [-1, null, 1]}""";
+        var compute = FakeCompute.Returns(HttpStatusCode.OK, graph);
+        using var app = new TestApp(compute);
+
+        var response = await app.PostAsync("graph", new { expression = "1/x", xMin = -1, xMax = 1, points = 3 });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("y")[1].ValueKind);
+        Assert.Equal(-1, body.GetProperty("y")[0].GetDouble());
+
+        var sent = Assert.Single(compute.Requests);
+        Assert.Equal("/graph", sent.Path);
+        Assert.Contains("\"x_min\"", sent.Body);
+    }
 }
