@@ -47,6 +47,9 @@ class MatrixRequest(BaseModel):
             raise ValueError(f"'{self.operation}' requires a matrix.")
         return self
 
+class PreviewRequest(BaseModel):
+    expression: str = Field(min_length=1, max_length=200, examples=["x^2 sin(x)"])
+
 class MathResult(BaseModel):
     input_latex: str
     result: str

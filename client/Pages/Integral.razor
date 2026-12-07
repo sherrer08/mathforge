@@ -8,7 +8,7 @@
 <EditForm Model="form" OnSubmit="SolveAsync" class="math-form">
     <label>
         f(@form.Variable) =
-        <InputText @bind-Value="form.Expression" placeholder="e^(-x^2)" />
+        <ExpressionInput @bind-Value="form.Expression" Placeholder="e^(-x^2)" />
     </label>
     <label>
         Variable

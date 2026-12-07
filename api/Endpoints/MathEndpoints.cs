@@ -28,6 +28,10 @@ public static class MathEndpoints
         math.MapPost("/matrix", (MatrixRequest req, ComputeClient compute, CancellationToken ct) =>
             Forward(compute, "/matrix", req, ct));
 
+        app.MapPost("/api/math/preview", (PreviewRequest req, ComputeClient compute, CancellationToken ct) =>
+                Forward(compute, "/preview", req, ct))
+            .RequireRateLimiting(RateLimitingSetup.PreviewPolicy);
+
         return app;
     }
 

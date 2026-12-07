@@ -152,3 +152,18 @@ def matrix_task(matrix: list[list[str]], operation: str) -> dict:
         "result": str(result),
         "result_latex": latex(result),
     }
+
+def _parse_sides(expression: str) -> list:
+    sides = expression.split("=")
+    if len(sides) > 2:
+        raise UnsafeExpressionError("An equation can contain at most one '='.")
+    return [safe_parse(side) for side in sides]
+
+def preview_task(expression: str) -> dict:
+    parts = _parse_sides(expression)
+    tex = " = ".join(latex(part) for part in parts)
+    return {
+        "input_latex": tex,
+        "result": " = ".join(str(part) for part in parts),
+        "result_latex": tex,
+    }

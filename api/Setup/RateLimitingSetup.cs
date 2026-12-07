@@ -6,6 +6,7 @@ namespace MathForge.Api.Setup;
 public static class RateLimitingSetup
 {
     public const string MathPolicy = "math";
+    public const string PreviewPolicy = "preview";
 
     public static IServiceCollection AddMathRateLimiting(this IServiceCollection services)
     {
@@ -42,6 +43,20 @@ public static class RateLimitingSetup
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     });
+            });
+
+            options.AddPolicy(PreviewPolicy, context =>
+            {
+                var settings = SettingsFor(context);
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = settings.PreviewPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    }
+                );
             });
             
             options.OnRejected = async (context, ct) =>
